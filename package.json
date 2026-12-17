@@ -11,7 +11,8 @@
   "scripts": {
     "config": "node scripts/write-config.mjs",
     "start": "npm run config && electron .",
-    "test": "node --test"
+    "test": "node --test",
+    "dist": "npm run config && electron-builder --config electron-builder.config.cjs --win nsis --x64 --publish never"
   },
   "dependencies": {
     "electron-updater": "6.8.11",
@@ -20,5 +21,11 @@
   "devDependencies": {
     "electron": "45.8.1",
     "electron-builder": "26.18.0"
+  },
+  "author": "SimpanKu",
+  "overrides": {
+    "electron-updater": {
+      "semver": "7.8.6"
+    }
   }
 }
