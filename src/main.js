@@ -1,6 +1,7 @@
 import path from 'node:path'
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, session } from 'electron'
 import { loadConfig } from './config.js'
+import { confine } from './navigation.js'
 import { installPrintTestMenu } from './print-test-menu.js'
 import { sweep } from './printer.js'
 
@@ -32,6 +33,7 @@ if (app.requestSingleInstanceLock()) {
   })
   app.whenReady().then(() => {
     sweep(printDir).catch((error) => console.error('Sisa file cetak belum terhapus:', error.code ?? 'UNKNOWN'))
+    confine({ appOrigin: config.origin, session: session.defaultSession, getMainWindow: () => mainWindow })
     createWindow()
   })
   // No window-all-closed listener beyond macOS: Electron's default quits the app, which later installs updates.
