@@ -1,0 +1,24 @@
+{
+  "name": "smart-ksp-desktop",
+  "version": "0.1.0",
+  "description": "Aplikasi SimpanKu untuk Windows",
+  "private": true,
+  "type": "module",
+  "main": "src/main.js",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "config": "node scripts/write-config.mjs",
+    "start": "npm run config && electron .",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11",
+    "pdf-to-printer": "5.8.1"
+  },
+  "devDependencies": {
+    "electron": "45.8.1",
+    "electron-builder": "26.18.0"
+  }
+}
