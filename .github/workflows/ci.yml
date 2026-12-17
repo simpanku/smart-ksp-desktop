@@ -22,3 +22,30 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      SIMPANKU_CHANNEL: testing
+      SIMPANKU_ORIGIN: https://example.com
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run config
+      - run: npx electron-builder --config electron-builder.config.cjs --win dir --x64 --publish never
+      # A wrong fuse or archive hash stops the packaged app at once, and unit tests cannot see that.
+      - name: Packaged app starts
+        shell: pwsh
+        run: |
+          $app = Start-Process 'dist/win-unpacked/SimpanKu Testing.exe' -PassThru
+          Start-Sleep -Seconds 20
+          if ($app.HasExited) { throw "Aplikasi berhenti sendiri, kode $($app.ExitCode)" }
+          if (-not (Test-Path "$env:APPDATA/SimpanKu Testing/settings.json")) { throw 'Proses utama tidak selesai mulai.' }
+          Stop-Process -Id $app.Id -Force

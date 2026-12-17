@@ -1,0 +1,11 @@
+version: 2
+updates:
+  # Electron ships Chromium's security fixes, so it is updated at least once a month.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

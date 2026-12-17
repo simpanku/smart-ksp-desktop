@@ -25,6 +25,13 @@ module.exports = {
   // without a different one, the two channels overwrite each other on the same PC.
   extraMetadata: { name: channel.name, productName: channel.productName },
   directories: { buildResources: 'assets' },
+  electronFuses: {
+    runAsNode: false,
+    enableNodeOptionsEnvironmentVariable: false,
+    enableNodeCliInspectArguments: false,
+    enableEmbeddedAsarIntegrityValidation: true,
+    onlyLoadAppFromAsar: true
+  },
   files: ['src/**', 'assets/test-*.pdf', 'package.json'],
   asarUnpack: ['node_modules/pdf-to-printer/**'],
   extraFiles: ['THIRD-PARTY-NOTICES.md', { from: 'licenses', to: 'licenses' }],

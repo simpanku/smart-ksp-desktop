@@ -3,13 +3,16 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { app, BrowserWindow, dialog, ipcMain, session } from 'electron'
+import electronUpdater from 'electron-updater'
 import { runClose } from './close.js'
 import { loadConfig } from './config.js'
 import { createConnectionLog } from './connection-log.js'
 import { createHandlers, guarded, isTrustedSender } from './ipc.js'
+import { installMenu } from './menu.js'
 import { confine } from './navigation.js'
 import { listPrinters, printPdf, sweep } from './printer.js'
 import { openSettings } from './settings.js'
+import { startUpdates } from './updater.js'
 
 const config = loadConfig()
 const signinUrl = `${config.origin}/signin`
@@ -95,6 +98,7 @@ function createWindow(deviceName) {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
+      devTools: config.channel === 'testing',
       preload: fileURLToPath(new URL('./preload.cjs', import.meta.url)),
       additionalArguments: [pass('origin', config.origin), pass('version', app.getVersion()), pass('device', deviceName)]
     }
@@ -137,11 +141,13 @@ async function start() {
     if (isTrusted(event)) hasHook = active === true
   })
 
+  installMenu({ ...config, getWindow: () => mainWindow })
   createWindow(settings.deviceName)
   // After a crash or a power cut the last session is still here, so it goes before the first page loads.
   await clearData().catch((error) => console.error('Sesi lama belum terhapus:', error.code ?? 'UNKNOWN'))
   // A failure shows the offline page.
   mainWindow?.loadURL(signinUrl).catch(() => {})
+  startUpdates({ updater: electronUpdater.autoUpdater, channel: config.channel })
 }
 
 if (app.requestSingleInstanceLock()) {

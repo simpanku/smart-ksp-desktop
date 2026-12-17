@@ -6,7 +6,7 @@ const CHILD_WINDOW = {
   height: 800,
   autoHideMenuBar: true,
   // No preload: a child window may show a bank or a PDF, and neither may reach the printers.
-  webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, plugins: true }
+  webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, devTools: false, plugins: true }
 }
 
 function originOf(url) {
