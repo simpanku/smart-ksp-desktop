@@ -47,17 +47,33 @@ export function sumatraPath(bundle = require.resolve('pdf-to-printer')) {
 
 const printWithSumatra = (file, options) => pdfToPrinter.print(file, { ...options, sumatraPdfPath: sumatraPath() })
 
+/** Windows may keep a dead printer's job open forever; the teller gets an answer instead. */
+async function answerWithin(milliseconds, job) {
+  let timer
+  const limit = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Printer tidak menjawab.')), milliseconds)
+  })
+  try {
+    return await Promise.race([job, limit])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 /** Resolves once Windows has accepted the document. That does not prove paper came out. */
-export async function printPdf({ format, bytes, printer, dir, print = printWithSumatra }) {
+export async function printPdf({ format, bytes, printer, dir, print = printWithSumatra, remove = rm, timeout = 60_000 }) {
   const buffer = assertReceiptPdf(format, bytes)
   await mkdir(dir, { recursive: true })
   const file = path.join(dir, `${randomUUID()}.pdf`)
   try {
     await writeFile(file, buffer)
-    await print(file, { printer, scale: 'noscale', silent: true, ...(format === 'a4' ? { paperSize: 'A4' } : {}) })
+    const options = { printer, scale: 'noscale', silent: true, ...(format === 'a4' ? { paperSize: 'A4' } : {}) }
+    await answerWithin(timeout, print(file, options))
   } finally {
-    // Receipts carry member data: never leave one behind.
-    await rm(file, { force: true, maxRetries: 5, retryDelay: 200 })
+    // Receipts carry member data. A file Windows still holds is swept at the next start; the print itself did succeed.
+    await remove(file, { force: true, maxRetries: 5, retryDelay: 200 }).catch((error) => {
+      console.error('File cetak belum terhapus:', error.code ?? 'UNKNOWN')
+    })
   }
 }
 

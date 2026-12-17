@@ -80,6 +80,21 @@ test('printPdf menghapus file walau cetak gagal', async () => {
   assert.deepEqual(readdirSync(dir), [])
 })
 
+test('kwitansi yang sudah tercetak tetap berhasil walau filenya masih terkunci', async (t) => {
+  const log = t.mock.method(console, 'error', () => {})
+  const remove = async () => {
+    throw Object.assign(new Error('terkunci'), { code: 'EBUSY' })
+  }
+  await assert.doesNotReject(printPdf({ format: 'a4', bytes: pdf, printer: 'X', dir, print: async () => {}, remove }))
+  assert.equal(log.mock.callCount(), 1)
+})
+
+test('printPdf menyerah saat printer tidak pernah menjawab', async () => {
+  const print = () => new Promise(() => {})
+  await assert.rejects(printPdf({ format: 'a4', bytes: pdf, printer: 'X', dir, print, timeout: 10 }), /menjawab/)
+  assert.deepEqual(readdirSync(dir), [])
+})
+
 test('printPdf membuat folder cetak jika belum ada', async () => {
   const missing = path.join(dir, 'baru')
   await printPdf({ format: 'a4', bytes: pdf, printer: 'X', dir: missing, print: async () => {} })
