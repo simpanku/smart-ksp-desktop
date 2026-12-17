@@ -10,14 +10,16 @@ export const FORMATS = Object.freeze(['a4', 'thermal58', 'thermal80'])
 
 const MAX_BYTES = 5 * 1024 * 1024
 const LIST_PRINTERS =
-  '[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Printer | Select-Object Name,WorkOffline | ConvertTo-Json -Compress'
+  '[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false); Get-CimInstance Win32_Printer | Select-Object Name,WorkOffline | ConvertTo-Json -Compress'
 
 const run = promisify(execFile)
 const require = createRequire(import.meta.url)
 
 /** PowerShell prints nothing for no printer, one object for one printer, and an array for several. */
-export function parsePrinters(json) {
-  if (json.trim() === '') return []
+export function parsePrinters(output) {
+  // trim() also drops a byte-order mark, which JSON.parse refuses.
+  const json = output.trim()
+  if (json === '') return []
   return [JSON.parse(json)].flat().map(({ Name, WorkOffline }) => ({ name: Name, offline: WorkOffline === true }))
 }
 

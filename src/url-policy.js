@@ -39,6 +39,28 @@ export function classify({ url, kind, appOrigin, currentOrigin, referrerOrigin, 
   return 'external'
 }
 
+/**
+ * Remembers that one navigation has passed a payment page. Redirects happen before any page is shown, so the window
+ * still says SimpanKu while the payer is already on the way to a bank.
+ */
+export function followPayment() {
+  let origin = ''
+  const pass = (url) => {
+    const next = parse(url)?.origin ?? ''
+    if (isPayment(next)) origin = next
+  }
+  return {
+    get origin() {
+      return origin
+    },
+    started(url) {
+      origin = ''
+      pass(url)
+    },
+    redirected: pass
+  }
+}
+
 /** Only SimpanKu itself gets the camera, without the microphone, and may copy text. */
 export function allowsPermission({ permission, url, mediaTypes = [], appOrigin }) {
   if (parse(url)?.origin !== appOrigin) return false

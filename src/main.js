@@ -21,6 +21,9 @@ const userFile = (name) => path.join(app.getPath('userData'), name)
 let mainWindow = null
 // True while the page has something to finish before the app closes: a running print and the sign-out.
 let hasHook = false
+let closing = false
+let failedWhileClosing = false
+let printing = 0
 
 const isTrusted = (event) => isTrustedSender(event, mainWindow?.webContents, config.origin)
 
@@ -56,15 +59,37 @@ const confirmDiscard = async () => {
   return response === 1
 }
 
+/** The page reports a failed print itself, but not in the moment it disappears. */
+async function tellFailedPrint() {
+  if (!failedWhileClosing && printing === 0) return
+  await dialog.showMessageBox(mainWindow, {
+    type: 'warning',
+    message: 'Kwitansi terakhir belum berhasil dikirim ke printer.',
+    detail: 'Kwitansi sudah tercatat. Cetak lagi akan bertanda SALINAN.'
+  })
+}
+
+async function printForPage(job) {
+  printing += 1
+  try {
+    await printPdf({ ...job, dir: printDir })
+  } catch (error) {
+    if (closing) failedWhileClosing = true
+    throw error
+  } finally {
+    printing -= 1
+  }
+}
+
 function closeProperly(window) {
-  let closing = false
   window.on('close', async (event) => {
-    // The window stays visible until the page is done, so a failed print can still be read.
     event.preventDefault()
     if (closing) return
     closing = true
+    failedWhileClosing = false
     closing = await runClose({ hasDraft, confirmDiscard, hasHook, askPage, clearData })
     if (!closing) return
+    await tellFailedPrint()
     for (const open of BrowserWindow.getAllWindows()) open.destroy()
   })
   window.webContents.on('will-prevent-unload', (event) => {
@@ -133,7 +158,7 @@ async function start() {
   const settings = openSettings(userFile('settings.json'))
   const handlers = createHandlers({
     settings,
-    printer: { listPrinters, printPdf: (job) => printPdf({ ...job, dir: printDir }) },
+    printer: { listPrinters, printPdf: printForPage },
     testPdf: (format) => readFile(new URL(`../assets/test-${format}.pdf`, import.meta.url))
   })
   for (const [channel, handler] of Object.entries(handlers)) ipcMain.handle(channel, guarded(handler, isTrusted))

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { allowsPermission, classify, PAYMENT_HOSTS } from '../src/url-policy.js'
+import { allowsPermission, classify, followPayment, PAYMENT_HOSTS } from '../src/url-policy.js'
 
 const app = 'https://app.test'
 const midtrans = 'https://app.midtrans.com'
@@ -56,6 +56,23 @@ for (const [url, kind, context, expected] of CASES) {
 test('server lokal memakai http', () => {
   const local = 'http://localhost:8000'
   assert.equal(classify({ url: `${local}/dashboard`, kind: 'navigate', appOrigin: local, currentOrigin: local }), 'allow')
+})
+
+test('pengalihan dari halaman pembayaran ke bank tetap di aplikasi', () => {
+  const trail = followPayment()
+  const redirect = (url) => {
+    const decision = classify({ url, kind: 'navigate', appOrigin: app, currentOrigin: app, referrerOrigin: trail.origin })
+    trail.redirected(url)
+    return decision
+  }
+  trail.started('https://passport.duitku.com/pay')
+  assert.equal(redirect('https://bank.test/3ds'), 'allow')
+  assert.equal(redirect('https://otp.test/kode'), 'allow')
+  trail.started('https://app.test/dashboard')
+  assert.equal(redirect('https://lain.test/'), 'external')
+  trail.started('https://app.test/langganan/bayar')
+  assert.equal(redirect('https://app.midtrans.com/snap'), 'allow')
+  assert.equal(redirect('https://bank.test/3ds'), 'allow')
 })
 
 test('host pembayaran sama dengan daftar di web', () => {

@@ -7,7 +7,8 @@ const CHANNELS = {
     publish: { provider: 'github', owner: 'simpanku', repo: 'smart-ksp-desktop', releaseType: 'release' }
   },
   testing: {
-    name: 'simpanku-testing',
+    // Not `simpanku-…`: the production installer stops every program whose folder starts with its own folder name.
+    name: 'testing-simpanku',
     productName: 'SimpanKu Testing',
     appId: 'id.simpanku.desktop.testing',
     icon: 'assets/icon-testing.ico',

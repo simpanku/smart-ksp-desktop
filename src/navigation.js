@@ -1,5 +1,5 @@
 import { app, shell } from 'electron'
-import { allowsPermission, classify } from './url-policy.js'
+import { allowsPermission, classify, followPayment } from './url-policy.js'
 
 const CHILD_WINDOW = {
   width: 1000,
@@ -41,13 +41,14 @@ export function confine({ appOrigin, session, getMainWindow }) {
     shell.openExternal(new URL(url).href).catch((error) => console.error('Browser gagal dibuka:', error.code ?? 'UNKNOWN'))
   }
 
-  const guard = (contents) => (details) => {
+  const guard = (contents, comingFrom) => (details) => {
     if (!details.isMainFrame) return
     const decision = classify({
       url: details.url,
       kind: 'navigate',
       appOrigin,
       currentOrigin: currentOrigin(contents),
+      referrerOrigin: comingFrom(details),
       isChild: isChild(contents)
     })
     if (decision === 'allow') return
@@ -57,8 +58,16 @@ export function confine({ appOrigin, session, getMainWindow }) {
   }
 
   app.on('web-contents-created', (_event, contents) => {
-    contents.on('will-navigate', guard(contents))
-    contents.on('will-redirect', guard(contents))
+    const payment = followPayment()
+    contents.on('did-start-navigation', ({ url, isMainFrame, isSameDocument }) => {
+      if (isMainFrame && !isSameDocument) payment.started(url)
+    })
+    // The payment frame inside a SimpanKu page may send the whole window to a bank.
+    contents.on('will-navigate', guard(contents, (details) => details.initiator?.origin))
+    contents.on('will-redirect', guard(contents, () => payment.origin))
+    contents.on('did-redirect-navigation', ({ url, isMainFrame }) => {
+      if (isMainFrame) payment.redirected(url)
+    })
 
     // Inertia and Vue Router change the address without a navigation, so there is nothing to prevent, only to undo.
     contents.on('did-navigate-in-page', (_inPage, url, isMainFrame) => {

@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, test } from 'node:test'
-import { assertReceiptPdf, parsePrinters, printPdf, sumatraPath, sweep } from '../src/printer.js'
+import { assertReceiptPdf, listPrinters, parsePrinters, printPdf, sumatraPath, sweep } from '../src/printer.js'
 
 const LIMIT = 5 * 1024 * 1024
 const pdf = Buffer.from('%PDF-1.7')
@@ -21,6 +21,20 @@ test('parsePrinters menangani kosong, satu objek, dan array', () => {
     { name: 'A', offline: true },
     { name: 'B', offline: false }
   ])
+})
+
+test('parsePrinters mengabaikan tanda BOM dan baris baru dari PowerShell', () => {
+  assert.deepEqual(parsePrinters('\uFEFF{"Name":"Kasir","WorkOffline":false}\r\n'), [{ name: 'Kasir', offline: false }])
+  assert.deepEqual(parsePrinters('\uFEFF\r\n'), [])
+})
+
+test('listPrinters membaca printer Windows sungguhan', { skip: process.platform !== 'win32' }, async () => {
+  const printers = await listPrinters()
+  assert.ok(Array.isArray(printers))
+  for (const { name, offline } of printers) {
+    assert.ok(typeof name === 'string' && name.length > 0)
+    assert.equal(typeof offline, 'boolean')
+  }
 })
 
 test('assertReceiptPdf menerima PDF tepat di batas ukuran', () => {

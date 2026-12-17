@@ -48,4 +48,6 @@ jobs:
           Start-Sleep -Seconds 20
           if ($app.HasExited) { throw "Aplikasi berhenti sendiri, kode $($app.ExitCode)" }
           if (-not (Test-Path "$env:APPDATA/SimpanKu Testing/settings.json")) { throw 'Proses utama tidak selesai mulai.' }
+          $app.Refresh()
+          if ($app.MainWindowHandle -eq 0) { throw 'Jendela utama tidak muncul.' }
           Stop-Process -Id $app.Id -Force

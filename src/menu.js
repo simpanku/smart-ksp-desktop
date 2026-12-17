@@ -1,5 +1,13 @@
 import { app, dialog, Menu } from 'electron'
 
+/** Reloading the offline page would only show it again; its own button knows where the teller was. */
+function reload(contents) {
+  if (!contents) return
+  const url = new URL(contents.getURL())
+  if (url.protocol === 'file:') contents.loadURL(url.searchParams.get('next')).catch(() => {})
+  else contents.reload()
+}
+
 /** `getWindow` is the main window: a payment page has no link back, so the menu always offers one. */
 export function installMenu({ origin, channel, getWindow }) {
   const about = () =>
@@ -7,7 +15,7 @@ export function installMenu({ origin, channel, getWindow }) {
 
   const actions = [
     { label: 'Kembali ke SimpanKu', accelerator: 'Alt+Home', click: () => getWindow()?.loadURL(`${origin}/dashboard`).catch(() => {}) },
-    { label: 'Muat ulang', accelerator: 'CmdOrCtrl+R', click: () => getWindow()?.webContents.reload() }
+    { label: 'Muat ulang', accelerator: 'CmdOrCtrl+R', click: () => reload(getWindow()?.webContents) }
   ]
   const zoom = [
     { role: 'zoomIn', label: 'Perbesar' },

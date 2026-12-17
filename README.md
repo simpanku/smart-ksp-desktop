@@ -30,7 +30,7 @@ Installer testing dibangun di komputer sendiri, bukan di GitHub Actions: artifac
 2. Pastikan variabel repo `SIMPANKU_ORIGIN_PRODUCTION` berisi alamat server production.
 3. Push tag yang sama dengan versinya, misalnya `v1.0.0`. Workflow **Release** membangun installer dan menerbitkannya.
 
-Rilis langsung terlihat publik, dan semua aplikasi yang terpasang mengunduhnya dalam 6 jam lalu memasangnya saat ditutup. Jika sebuah rilis bermasalah, terbitkan versi yang lebih tinggi berisi kode lama.
+Rilis langsung terlihat publik, dan semua aplikasi yang terpasang mengunduhnya dalam 6 jam lalu memasangnya saat ditutup. Pembaruan tidak terpasang jika Windows dimatikan selagi aplikasi terbuka, jadi minta pengguna menutup aplikasi dulu. Jika sebuah rilis bermasalah, terbitkan versi yang lebih tinggi berisi kode lama.
 
 ## Di PC pengguna
 
